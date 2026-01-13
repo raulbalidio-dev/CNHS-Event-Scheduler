@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CNHS E-Schedule</title>
+    <style>
+        :root {
+            --primary-green: #1b4332;
+            --medium-green: #2d6a4f;
+            --light-green: #95d5b2;
+            --accent: #d8f3dc;
+            --danger: #e63946;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background: linear-gradient(rgba(27, 67, 50, 0.8), rgba(27, 67, 50, 0.8)), 
+                        url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&q=80&w=1000'); /* Placeholder for School Facade */
+            background-size: cover;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        /* Banner */
+        .banner {
+            background: var(--primary-green);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 4px solid var(--light-green);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .container { max-width: 1100px; margin: 20px auto; padding: 10px; }
+
+        /* Navigation Tabs */
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn {
+            padding: 12px 24px;
+            cursor: pointer;
+            border: none;
+            background: var(--medium-green);
+            color: white;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .tab-btn.active { background: var(--light-green); color: var(--primary-green); }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        /* Form Grid */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .input-group { display: flex; flex-direction: column; margin-bottom: 15px; }
+        label { font-weight: bold; color: var(--primary-green); margin-bottom: 5px; }
+        input, select { padding: 10px; border: 1px solid #ccc; border-radius: 5px; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+        th { background: var(--primary-green); color: white; padding: 12px; }
+        td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+
+        /* Status Badges */
+        .badge { padding: 5px 10px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+        .pending { background: #ffeeba; color: #856404; }
+        .approved { background: #d4edda; color: #155724; }
+        .conflict { background: #f8d7da; color: #721c24; }
+
+        .admin-only { display: none; }
+        .btn-action { padding: 5px 10px; cursor: pointer; border: none; border-radius: 3px; margin-right: 5px; }
+        .btn-approve { background: var(--medium-green); color: white; }
+        .btn-delete { background: var(--danger); color: white; }
+    </style>
+</head>
+<body>
+
+<div class="banner">
+    <h1>COMPOSTELA NATIONAL HIGH SCHOOL E-SCHEDULE</h1>
+    <p>Organizing Time and Space, the CNHS Way</p>
+    <p style="font-size: 12px; font-style: italic; line-height: 1.1;">
+    A Supreme Secondary Learner Government Initiative
+    | Developed by Raul M. Balidio
+</p>
+</div>
+
+<div class="container">
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="showSection('client')">Client Booking</button>
+        <button class="tab-btn" onclick="showSection('admin')">Admin Management</button>
+    </div>
+
+    <div id="clientSection" class="section">
+        <div class="card">
+            <h2>Request a Schedule</h2>
+            <div class="grid">
+                <div class="input-group">
+                    <label>Activity Title</label>
+                    <input type="text" id="title">
+                </div>
+                <div class="input-group">
+                    <label>Requesting Office/Person</label>
+                    <input type="text" id="office">
+                </div>
+                <div class="input-group">
+                    <label>Venue</label>
+                    <select id="venue">
+                        <option>Gymnasium</option>
+                        <option>Audio Visual Room (AVR)</option>
+                        <option>Conference Room</option>
+                        <option>School Ground</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Date</label>
+                    <input type="date" id="date">
+                </div>
+                <div class="input-group">
+                    <label>Start Time</label>
+                    <input type="time" id="start">
+                </div>
+                <div class="input-group">
+                    <label>End Time</label>
+                    <input type="time" id="end">
+                </div>
+            </div>
+            <button class="tab-btn" onclick="submitBooking()" style="width: 100%; margin-top: 10px;">Submit Request</button>
+        </div>
+
+        <div class="card">
+            <h2>Current Schedule Status</h2>
+            <table id="clientTable">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Venue</th>
+                        <th>Activity</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="clientTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="adminSection" class="section" style="display: none;">
+        <div class="card" id="adminLogin">
+            <h2>Admin Authentication</h2>
+            <input type="password" id="adminPassInput" placeholder="Enter Admin Password">
+            <button class="tab-btn" onclick="login()">Login</button>
+        </div>
+
+        <div id="adminControls" class="admin-only">
+            <div class="card">
+                <h2>Pending Approvals & Management</h2>
+                <button class="tab-btn" onclick="exportCSV()" style="background: #217346; margin-bottom: 15px;">📥 Export to CSV (Excel)</button>
+                <button class="tab-btn" onclick="changePassword()" style="background: #444;">🔑 Change Admin Password</button>
+                
+                <div style="overflow-x: auto;">
+                    <table id="adminTable">
+                        <thead>
+                            <tr>
+                                <th>Date/Time</th>
+                                <th>Activity/Office</th>
+                                <th>Venue</th>
+                                <th>Conflict?</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let bookings = JSON.parse(localStorage.getItem('cnhsBookings')) || [];
+    let adminPass = localStorage.getItem('adminPass') || "admin123";
+    let isAdmin = false;
+
+    function showSection(sec) {
+        document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(sec + 'Section').style.display = 'block';
+        event.target.classList.add('active');
+    }
+
+    function login() {
+        const pass = document.getElementById('adminPassInput').value;
+        if(pass === adminPass) {
+            isAdmin = true;
+            document.getElementById('adminLogin').style.display = 'none';
+            document.getElementById('adminControls').style.display = 'block';
+            renderTables();
+        } else {
+            alert("Incorrect Password");
+        }
+    }
+
+    function changePassword() {
+        const newPass = prompt("Enter new password:");
+        if(newPass) {
+            adminPass = newPass;
+            localStorage.setItem('adminPass', newPass);
+            alert("Password updated!");
+        }
+    }
+
+    function checkConflict(newB) {
+        // Only check against already APPROVED bookings
+        return bookings.filter(b => b.status === 'Approved').some(b => {
+            return b.date === newB.date && b.venue === newB.venue &&
+                   newB.start < b.end && newB.end > b.start;
+        });
+    }
+
+    function submitBooking() {
+        const newB = {
+            id: Date.now(),
+            title: document.getElementById('title').value,
+            office: document.getElementById('office').value,
+            venue: document.getElementById('venue').value,
+            date: document.getElementById('date').value,
+            start: document.getElementById('start').value,
+            end: document.getElementById('end').value,
+            status: 'Pending'
+        };
+
+        if(!newB.title || !newB.date) return alert("Fill all fields");
+
+        bookings.push(newB);
+        saveAndRender();
+        alert("Request submitted for approval!");
+    }
+
+    function approve(id) {
+        const b = bookings.find(x => x.id === id);
+        if(checkConflict(b)) {
+            alert("CANNOT APPROVE: Conflict detected with an existing event!");
+            return;
+        }
+        b.status = 'Approved';
+        saveAndRender();
+    }
+
+    function deleteBooking(id) {
+        if(confirm("Delete this record?")) {
+            bookings = bookings.filter(x => x.id !== id);
+            saveAndRender();
+        }
+    }
+
+    function saveAndRender() {
+        localStorage.setItem('cnhsBookings', JSON.stringify(bookings));
+        renderTables();
+    }
+
+    function renderTables() {
+        const cBody = document.getElementById('clientTableBody');
+        const aBody = document.getElementById('adminTableBody');
+        cBody.innerHTML = '';
+        aBody.innerHTML = '';
+
+        bookings.forEach(b => {
+            const hasConflict = b.status === 'Pending' && checkConflict(b);
+            
+            // Client View
+            cBody.innerHTML += `<tr>
+                <td>${b.date}</td>
+                <td>${b.venue}</td>
+                <td>${b.title}</td>
+                <td><span class="badge ${b.status.toLowerCase()}">${b.status}</span></td>
+            </tr>`;
+
+            // Admin View
+            if(isAdmin) {
+                aBody.innerHTML += `<tr>
+                    <td>${b.date}<br>${b.start}-${b.end}</td>
+                    <td><strong>${b.title}</strong><br>${b.office}</td>
+                    <td>${b.venue}</td>
+                    <td>${hasConflict ? '<span class="badge conflict">⚠️ CONFLICT</span>' : 'None'}</td>
+                    <td>
+                        ${b.status === 'Pending' ? `<button class="btn-action btn-approve" onclick="approve(${b.id})">Approve</button>` : ''}
+                        <button class="btn-action btn-delete" onclick="deleteBooking(${b.id})">X</button>
+                    </td>
+                </tr>`;
+            }
+        });
+    }
+
+    function exportCSV() {
+        let csv = "Date,Activity,Office,Venue,Start,End,Status\n";
+        bookings.forEach(b => {
+            csv += `${b.date},${b.title},${b.office},${b.venue},${b.start},${b.end},${b.status}\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'CNHS_Schedule.csv';
+        a.click();
+    }
+
+    renderTables();
+</script>
+
+</body>
+</html>
